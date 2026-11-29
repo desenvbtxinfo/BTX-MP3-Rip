@@ -17,5 +17,5 @@ jobs:
       - run: gradle :app:assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: BTX-MP3-Rip-apk
+          name: BTX-Music-2.0-apk
           path: app/build/outputs/apk/debug/app-debug.apk

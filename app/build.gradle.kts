@@ -3,14 +3,14 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
-    namespace = "com.btx.mp3rip"
+    namespace = "com.btx.music"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.btx.mp3rip"
+        applicationId = "com.btx.music.plus"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        targetSdk = 33
+        versionCode = 4
+        versionName = "2.0"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
     compileOptions {
