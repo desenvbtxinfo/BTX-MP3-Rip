@@ -1,16 +1,29 @@
 package com.btx.mp3rip
 
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.ContentValues
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
+import android.text.InputType
+import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -23,26 +36,11 @@ class MainActivity : Activity() {
     private lateinit var update: Button
     private lateinit var bar: ProgressBar
     private lateinit var status: TextView
+    private lateinit var percent: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val pad = (24 * resources.displayMetrics.density).toInt()
-        link = EditText(this).apply { hint = "Cole o link do vídeo"; setSingleLine() }
-        convert = Button(this).apply { text = "Baixar MP3" }
-        update = Button(this).apply { text = "Atualizar motor" }
-        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        status = TextView(this).apply { text = "Preparando..." }
-        val title = TextView(this).apply { text = "BTX MP3 Rip"; textSize = 28f }
-        val notice = TextView(this).apply {
-            text = "Baixe apenas conteúdo seu, de licença livre ou autorizado."
-        }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            setPadding(pad, pad * 2, pad, pad)
-        }
-        listOf(title, notice, link, convert, bar, status, update).forEach { root.addView(it) }
-        setContentView(root)
+        buildScreen()
 
         convert.setOnClickListener { download() }
         update.setOnClickListener {
@@ -59,10 +57,111 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private fun rounded(color: String, border: String? = null) = GradientDrawable().apply {
+        setColor(Color.parseColor(color))
+        cornerRadius = dp(16).toFloat()
+        if (border != null) setStroke(dp(1), Color.parseColor(border))
+    }
+
+    private fun label(value: String, size: Float, color: String) = TextView(this).apply {
+        text = value
+        textSize = size
+        setTextColor(Color.parseColor(color))
+        gravity = Gravity.CENTER
+    }
+
+    private fun button(value: String, fill: String, border: String? = null) = Button(this).apply {
+        text = value
+        textSize = 16f
+        isAllCaps = false
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(Color.WHITE)
+        background = RippleDrawable(
+            ColorStateList.valueOf(Color.parseColor("#40FFFFFF")), rounded(fill, border), null
+        )
+        stateListAnimator = null
+    }
+
+    private fun LinearLayout.add(view: View, top: Int = 0, height: Int = -2) {
+        addView(view, LinearLayout.LayoutParams(-1, height).apply { topMargin = dp(top) })
+    }
+
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun buildScreen() {
+        link = EditText(this).apply {
+            hint = "Cole o link do vídeo"
+            setSingleLine()
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.parseColor("#7D8294"))
+            background = rounded("#10121A", "#343949")
+            setPadding(dp(16), 0, dp(16), 0)
+        }
+        val paste = button("Colar link", "#1A1D27", "#7C4DFF")
+        paste.setOnClickListener {
+            val clipboard = getSystemService(ClipboardManager::class.java)
+            val copied = clipboard.primaryClip?.getItemAt(0)?.text?.toString()?.trim()
+            if (copied.isNullOrEmpty()) {
+                Toast.makeText(this, "Nada para colar", Toast.LENGTH_SHORT).show()
+            } else {
+                link.setText(copied)
+                link.setSelection(link.length())
+            }
+        }
+        convert = button("Baixar MP3", "#7C4DFF")
+        update = button("Atualizar motor", "#0F1117", "#343949")
+        bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            progressTintList = ColorStateList.valueOf(Color.parseColor("#7C4DFF"))
+        }
+        percent = label("0%", 13f, "#A9AEC1")
+        status = label("Preparando...", 15f, "#E4E6EE")
+
+        val card = column().apply {
+            background = rounded("#1A1D27")
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        card.add(link, height = dp(56))
+        card.add(paste, 10, dp(48))
+        card.add(convert, 10, dp(56))
+
+        val progressCard = column().apply {
+            background = rounded("#1A1D27")
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        }
+        progressCard.add(bar)
+        progressCard.add(percent, 4)
+        progressCard.add(status, 8)
+
+        val content = column().apply { setPadding(dp(20), dp(28), dp(20), dp(24)) }
+        val icon = ImageView(this).apply { setImageResource(R.drawable.ic_logo) }
+        content.add(icon, height = dp(72))
+        content.add(label("BTX MP3 Rip", 28f, "#FFFFFF").apply {
+            typeface = Typeface.DEFAULT_BOLD
+        }, 12)
+        content.add(label("Salve o áudio em MP3", 15f, "#A9AEC1"), 4)
+        content.add(card, 24)
+        content.add(progressCard, 14)
+        content.add(update, 14, dp(48))
+        content.add(label("Baixe apenas conteúdo seu, de licença livre ou autorizado.", 12f, "#7D8294"), 20)
+
+        val root = ScrollView(this).apply {
+            fitsSystemWindows = true
+            isFillViewport = true
+            setBackgroundColor(Color.parseColor("#0F1117"))
+            addView(content)
+        }
+        window.statusBarColor = Color.parseColor("#0F1117")
+        window.navigationBarColor = Color.parseColor("#0F1117")
+        setContentView(root)
+    }
+
     // Executa fora da tela principal, um trabalho por vez
     private fun runTask(message: String, work: () -> String) {
-        convert.isEnabled = false
-        update.isEnabled = false
+        setBusy(true)
         status.text = message
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         thread {
@@ -73,10 +172,16 @@ class MainActivity : Activity() {
             }
             runOnUiThread {
                 status.text = result
-                convert.isEnabled = true
-                update.isEnabled = true
+                setBusy(false)
                 window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
+        }
+    }
+
+    private fun setBusy(busy: Boolean) {
+        listOf(convert, update).forEach {
+            it.isEnabled = !busy
+            it.alpha = if (busy) 0.5f else 1f
         }
     }
 
@@ -86,7 +191,11 @@ class MainActivity : Activity() {
             status.text = "Cole um link que comece com https://"
             return
         }
+        getSystemService(InputMethodManager::class.java)
+            .hideSoftInputFromWindow(link.windowToken, 0)
+        link.clearFocus()
         bar.progress = 0
+        percent.text = "0%"
         runTask("Baixando...") {
             val dir = File(cacheDir, "rip")
             dir.deleteRecursively()
@@ -100,7 +209,9 @@ class MainActivity : Activity() {
                 request.addOption("-o", "${dir.absolutePath}/%(title).80B.%(ext)s")
                 YoutubeDL.getInstance().execute(request, "btx") { progress, _, _ ->
                     runOnUiThread {
-                        bar.progress = progress.toInt().coerceIn(0, 100)
+                        val value = progress.toInt().coerceIn(0, 100)
+                        bar.progress = value
+                        percent.text = "$value%"
                     }
                 }
                 val mp3 = dir.listFiles()?.firstOrNull { it.extension == "mp3" }
