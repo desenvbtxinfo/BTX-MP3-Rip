@@ -17,7 +17,7 @@ android {
     }
     buildFeatures { buildConfig = true }
     buildTypes {
-        create("teste") {
+        create("demo") {
             initWith(getByName("debug"))
             manifestPlaceholders["appName"] = "BTX MP3 Rip Teste"
             applicationIdSuffix = ".teste"

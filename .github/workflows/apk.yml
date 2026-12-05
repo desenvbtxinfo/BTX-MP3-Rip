@@ -14,7 +14,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
-      - run: gradle :app:assembleDebug :app:assembleTeste --stacktrace
+      - run: gradle :app:assembleDebug :app:assembleDemo --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: BTX-MP3-Rip-apk
@@ -22,4 +22,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: BTX-MP3-Rip-teste-apk
-          path: app/build/outputs/apk/teste/app-teste.apk
+          path: app/build/outputs/apk/demo/app-demo.apk
