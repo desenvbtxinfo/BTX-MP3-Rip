@@ -38,6 +38,22 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var percent: TextView
 
+    private val limit = BuildConfig.LIMITE_DOWNLOADS
+    private val prefs by lazy { getSharedPreferences("teste", MODE_PRIVATE) }
+    private lateinit var remaining: TextView
+
+    private fun used() = prefs.getInt("downloads", 0)
+
+    private fun limitReached() = limit > 0 && used() >= limit
+
+    private fun showRemaining() {
+        remaining.text = if (limitReached()) {
+            "Teste encerrado. Obtenha a versão completa."
+        } else {
+            "Versão de teste: restam ${limit - used()} de $limit downloads"
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildScreen()
@@ -143,6 +159,11 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
         }, 12)
         content.add(label("Salve o áudio em MP3", 15f, "#A9AEC1"), 4)
+        if (limit > 0) {
+            remaining = label("", 14f, "#FFC857")
+            showRemaining()
+            content.add(remaining, 12)
+        }
         content.add(card, 24)
         content.add(progressCard, 14)
         content.add(update, 14, dp(48))
@@ -191,6 +212,10 @@ class MainActivity : Activity() {
             status.text = "Cole um link que comece com https://"
             return
         }
+        if (limitReached()) {
+            status.text = "Limite de $limit downloads atingido. Obtenha a versão completa."
+            return
+        }
         getSystemService(InputMethodManager::class.java)
             .hideSoftInputFromWindow(link.windowToken, 0)
         link.clearFocus()
@@ -217,6 +242,10 @@ class MainActivity : Activity() {
                 val mp3 = dir.listFiles()?.firstOrNull { it.extension == "mp3" }
                     ?: error("O MP3 não foi gerado")
                 save(mp3)
+                if (limit > 0) {
+                    prefs.edit().putInt("downloads", used() + 1).commit()
+                    runOnUiThread { showRemaining() }
+                }
                 "Salvo em Música/BTX: ${mp3.name}"
             } finally {
                 dir.deleteRecursively()

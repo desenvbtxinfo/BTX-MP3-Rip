@@ -8,10 +8,23 @@ android {
     defaultConfig {
         applicationId = "com.btx.mp3rip"
         minSdk = 29
+        manifestPlaceholders["appName"] = "BTX MP3 Rip"
         targetSdk = 35
         versionCode = 2
         versionName = "1.1"
+        buildConfigField("int", "LIMITE_DOWNLOADS", "0") // 0 = sem limite
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+    }
+    buildFeatures { buildConfig = true }
+    buildTypes {
+        create("teste") {
+            initWith(getByName("debug"))
+            manifestPlaceholders["appName"] = "BTX MP3 Rip Teste"
+            applicationIdSuffix = ".teste"
+            versionNameSuffix = "-teste"
+            buildConfigField("int", "LIMITE_DOWNLOADS", "10")
+            matchingFallbacks += "debug"
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
